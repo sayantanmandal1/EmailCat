@@ -18,12 +18,21 @@ class EmailService:
         """Initialize email service with database session."""
         self.db = db
     
-    def load_mock_inbox(self) -> List[Email]:
+    def load_mock_inbox(self, clear_existing: bool = False) -> List[Email]:
         """Load emails from mock inbox JSON file.
+        
+        Args:
+            clear_existing: If True, clear all existing emails before loading.
         
         Returns:
             List of Email objects loaded from the mock inbox.
         """
+        # Clear existing emails if requested
+        if clear_existing:
+            self.db.query(Email).delete()
+            self.db.query(ActionItem).delete()
+            self.db.commit()
+        
         # Path to mock inbox JSON file
         mock_inbox_path = Path(__file__).parent.parent.parent / "data" / "mock_inbox.json"
         

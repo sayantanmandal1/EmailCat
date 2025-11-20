@@ -23,18 +23,21 @@ router = APIRouter(prefix="/api/emails", tags=["emails"])
 
 
 @router.post("/load", response_model=LoadInboxResponse)
-def load_mock_inbox(db: Session = Depends(get_db)):
+def load_mock_inbox(clear_existing: bool = True, db: Session = Depends(get_db)):
     """Load emails from mock inbox.
     
     This endpoint loads sample emails from the mock inbox JSON file
     and stores them in the database.
+    
+    Args:
+        clear_existing: If True (default), clear all existing emails before loading.
     
     Returns:
         LoadInboxResponse with count and list of loaded emails.
     """
     try:
         email_service = EmailService(db)
-        emails = email_service.load_mock_inbox()
+        emails = email_service.load_mock_inbox(clear_existing=clear_existing)
         
         # Convert to schemas
         email_schemas = [EmailSchema.from_orm(email) for email in emails]
