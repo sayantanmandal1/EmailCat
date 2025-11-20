@@ -13,16 +13,17 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api/client';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useToast } from '@/lib/toast';
 import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
 import { clearOldRecoveryDrafts } from '@/lib/draft-recovery';
 import InboxView from '@/components/InboxView';
-import PromptBrain from '@/components/PromptBrain';
+import EmailDetail from '@/components/EmailDetail';
 import EmailAgent from '@/components/EmailAgent';
 import DraftEditor from '@/components/DraftEditor';
-import type { ChatMessage, Draft, UpdatePromptRequest, UpdateDraftRequest } from '@/types';
+import type { ChatMessage, Draft, UpdateDraftRequest } from '@/types';
 
 export default function Home() {
   // State management
@@ -30,6 +31,8 @@ export default function Home() {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [activeDraft, setActiveDraft] = useState<Draft | null>(null);
   const [showDraftEditor, setShowDraftEditor] = useState(false);
+  
+  const router = useRouter();
 
   const queryClient = useQueryClient();
   const { showSuccess, showError } = useToast();
@@ -49,14 +52,7 @@ export default function Home() {
     queryFn: () => apiClient.emails.getAllEmails(),
   });
 
-  // Fetch prompts
-  const {
-    data: prompts,
-    isLoading: promptsLoading,
-  } = useQuery({
-    queryKey: ['prompts'],
-    queryFn: () => apiClient.prompts.getPrompts(),
-  });
+
 
   // Load inbox mutation
   const loadInboxMutation = useMutation({
@@ -71,28 +67,7 @@ export default function Home() {
     },
   });
 
-  // Update prompts mutation
-  const updatePromptsMutation = useMutation({
-    mutationFn: (request: UpdatePromptRequest) => apiClient.prompts.updatePrompts(request),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prompts'] });
-    },
-  });
 
-  // Reset to defaults mutation
-  const resetToDefaultsMutation = useMutation({
-    mutationFn: async () => {
-      const defaults = await apiClient.prompts.getDefaultPrompts();
-      return apiClient.prompts.updatePrompts({
-        categorization_prompt: defaults.categorization_prompt,
-        action_item_prompt: defaults.action_item_prompt,
-        auto_reply_prompt: defaults.auto_reply_prompt,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['prompts'] });
-    },
-  });
 
   // Update draft mutation
   const updateDraftMutation = useMutation({
@@ -151,18 +126,7 @@ export default function Home() {
     [selectedEmailId, showError]
   );
 
-  // Handle save prompts
-  const handleSavePrompts = useCallback(
-    async (request: UpdatePromptRequest) => {
-      await updatePromptsMutation.mutateAsync(request);
-    },
-    [updatePromptsMutation]
-  );
 
-  // Handle reset to defaults
-  const handleResetToDefaults = useCallback(async () => {
-    await resetToDefaultsMutation.mutateAsync();
-  }, [resetToDefaultsMutation]);
 
   // Handle save draft
   const handleSaveDraft = useCallback(
@@ -324,6 +288,32 @@ export default function Home() {
                     </>
                   )}
                 </button>
+                
+                <button
+                  onClick={() => router.push('/prompt')}
+                  className="
+                    px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg
+                    hover:bg-gray-50 transition-colors
+                    flex items-center gap-2
+                  "
+                  title="Configure AI prompts"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                    />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                  </svg>
+                  Configure Prompts
+                </button>
               </div>
             </div>
           </div>
@@ -345,7 +335,7 @@ export default function Home() {
               />
             </div>
 
-            {/* Middle column: Prompt Brain or Draft Editor */}
+            {/* Middle column: Email Detail View */}
             <div className="border-r border-gray-200 bg-white overflow-hidden">
               {showDraftEditor && activeDraft ? (
                 <DraftEditor
@@ -354,17 +344,8 @@ export default function Home() {
                   onDiscard={handleDiscardDraft}
                   isLoading={updateDraftMutation.isPending}
                 />
-              ) : prompts ? (
-                <PromptBrain
-                  prompts={prompts}
-                  onSave={handleSavePrompts}
-                  onResetToDefaults={handleResetToDefaults}
-                  isLoading={promptsLoading || updatePromptsMutation.isPending}
-                />
               ) : (
-                <div className="h-full flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                </div>
+                <EmailDetail email={selectedEmail} />
               )}
             </div>
 
