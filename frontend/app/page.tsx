@@ -116,10 +116,6 @@ export default function Home() {
   // Handle sending chat message
   const handleSendMessage = useCallback(
     async (message: string): Promise<string> => {
-      if (!selectedEmail) {
-        throw new Error('No email selected');
-      }
-
       // Add user message to history
       const userMessage: ChatMessage = {
         id: `user-${Date.now()}`,
@@ -130,10 +126,10 @@ export default function Home() {
       setChatHistory((prev) => [...prev, userMessage]);
 
       try {
-        // Call API
+        // Call API with optional email_id
         const response = await apiClient.agent.chat({
           message,
-          email_id: selectedEmailId,
+          email_id: selectedEmailId, // Can be undefined for global queries
         });
 
         // Add assistant response to history
@@ -152,7 +148,7 @@ export default function Home() {
         throw error;
       }
     },
-    [selectedEmail, selectedEmailId, showError]
+    [selectedEmailId, showError]
   );
 
   // Handle save prompts
@@ -191,6 +187,39 @@ export default function Home() {
     loadInboxMutation.mutate();
   }, [loadInboxMutation]);
 
+  // Process all emails mutation
+  const processAllEmailsMutation = useMutation({
+    mutationFn: async () => {
+      const results = [];
+      for (const email of emails) {
+        try {
+          const result = await apiClient.emails.processEmail(email.id, { use_llm: true });
+          results.push(result);
+        } catch (error) {
+          console.error(`Failed to process email ${email.id}:`, error);
+        }
+      }
+      return results;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['emails'] });
+      showSuccess('All emails processed successfully!');
+    },
+    onError: (error: unknown) => {
+      const message = getUserFriendlyErrorMessage(error);
+      showError(message);
+    },
+  });
+
+  // Handle process all emails
+  const handleProcessAllEmails = useCallback(() => {
+    if (emails.length === 0) {
+      showError('No emails to process. Load inbox first.');
+      return;
+    }
+    processAllEmailsMutation.mutate();
+  }, [emails, processAllEmailsMutation, showError]);
+
   return (
     <ErrorBoundary>
       <div className="h-screen flex flex-col bg-gray-50">
@@ -206,49 +235,96 @@ export default function Home() {
                   AI-powered email management and drafting
                 </p>
               </div>
-              <button
-                onClick={handleLoadInbox}
-                disabled={loadInboxMutation.isPending}
-                className="
-                  px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg
-                  hover:bg-blue-700 transition-colors
-                  disabled:bg-gray-400 disabled:cursor-not-allowed
-                  flex items-center gap-2
-                "
-              >
-                {loadInboxMutation.isPending ? (
-                  <>
-                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      />
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                      />
-                    </svg>
-                    Loading...
-                  </>
-                ) : (
-                  <>
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                      />
-                    </svg>
-                    Load Inbox
-                  </>
-                )}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleLoadInbox}
+                  disabled={loadInboxMutation.isPending}
+                  className="
+                    px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg
+                    hover:bg-blue-700 transition-colors
+                    disabled:bg-gray-400 disabled:cursor-not-allowed
+                    flex items-center gap-2
+                  "
+                >
+                  {loadInboxMutation.isPending ? (
+                    <>
+                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                      Loading...
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                        />
+                      </svg>
+                      Load Inbox
+                    </>
+                  )}
+                </button>
+                
+                <button
+                  onClick={handleProcessAllEmails}
+                  disabled={processAllEmailsMutation.isPending || emails.length === 0}
+                  className="
+                    px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg
+                    hover:bg-green-700 transition-colors
+                    disabled:bg-gray-400 disabled:cursor-not-allowed
+                    flex items-center gap-2
+                  "
+                  title="Categorize all emails and extract action items using AI"
+                >
+                  {processAllEmailsMutation.isPending ? (
+                    <>
+                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+                        />
+                      </svg>
+                      Process All Emails
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </header>
@@ -296,6 +372,7 @@ export default function Home() {
             <div className="bg-white overflow-hidden">
               <EmailAgent
                 selectedEmail={selectedEmail}
+                allEmails={emails}
                 onSendMessage={handleSendMessage}
                 chatHistory={chatHistory}
               />

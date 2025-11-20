@@ -13,6 +13,7 @@
 
 'use client';
 
+import React from 'react';
 import { LoadingList, EmptyState as EmptyStateComponent, ErrorState as ErrorStateComponent } from './LoadingStates';
 import type { Email, CategoryTag } from '@/types';
 
@@ -193,6 +194,9 @@ export default function InboxView({
   isLoading,
   error,
 }: InboxViewProps) {
+  const [sortBy, setSortBy] = React.useState<'date' | 'sender' | 'category'>('date');
+  const [filterCategory, setFilterCategory] = React.useState<CategoryTag | 'all'>('all');
+
   // Loading state
   if (isLoading) {
     return (
@@ -241,26 +245,78 @@ export default function InboxView({
     );
   }
 
+  // Filter emails by category
+  const filteredEmails = filterCategory === 'all' 
+    ? emails 
+    : emails.filter(email => email.category === filterCategory);
+
+  // Sort emails
+  const sortedEmails = [...filteredEmails].sort((a, b) => {
+    switch (sortBy) {
+      case 'date':
+        return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+      case 'sender':
+        return a.sender.localeCompare(b.sender);
+      case 'category':
+        return (a.category || 'Uncategorized').localeCompare(b.category || 'Uncategorized');
+      default:
+        return 0;
+    }
+  });
+
   // Email list
   return (
-    <div className="h-full overflow-y-auto p-4">
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold text-gray-900">
-          Inbox
-          <span className="ml-2 text-sm font-normal text-gray-500">
-            ({emails.length} email{emails.length !== 1 ? 's' : ''})
-          </span>
-        </h2>
+    <div className="h-full flex flex-col">
+      {/* Header with controls */}
+      <div className="shrink-0 p-4 border-b border-gray-200">
+        <div className="mb-3">
+          <h2 className="text-lg font-semibold text-gray-900">
+            Inbox
+            <span className="ml-2 text-sm font-normal text-gray-500">
+              ({filteredEmails.length} email{filteredEmails.length !== 1 ? 's' : ''})
+            </span>
+          </h2>
+        </div>
+        
+        {/* Sort and Filter Controls */}
+        <div className="flex gap-2">
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'date' | 'sender' | 'category')}
+            className="text-xs px-2 py-1 border border-gray-300 rounded bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="date">Sort by Date</option>
+            <option value="sender">Sort by Sender</option>
+            <option value="category">Sort by Category</option>
+          </select>
+          
+          <select
+            value={filterCategory}
+            onChange={(e) => setFilterCategory(e.target.value as CategoryTag | 'all')}
+            className="text-xs px-2 py-1 border border-gray-300 rounded bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="all">All Categories</option>
+            <option value="Important">Important</option>
+            <option value="To-Do">To-Do</option>
+            <option value="Newsletter">Newsletter</option>
+            <option value="Spam">Spam</option>
+            <option value="Uncategorized">Uncategorized</option>
+          </select>
+        </div>
       </div>
-      <div className="space-y-3">
-        {emails.map((email) => (
-          <EmailItem
-            key={email.id}
-            email={email}
-            isSelected={email.id === selectedEmailId}
-            onClick={() => onEmailSelect(email.id)}
-          />
-        ))}
+
+      {/* Email list */}
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="space-y-3">
+          {sortedEmails.map((email) => (
+            <EmailItem
+              key={email.id}
+              email={email}
+              isSelected={email.id === selectedEmailId}
+              onClick={() => onEmailSelect(email.id)}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
