@@ -100,6 +100,55 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         # Handle special queries
         message_lower = request.message.lower()
         
+        # "Summarize my inbox" - provide comprehensive inbox overview
+        if "summarize" in message_lower and ("inbox" in message_lower or "my emails" in message_lower):
+            # Count emails by category
+            category_counts = {}
+            for email in emails:
+                category = email.category or "Uncategorized"
+                category_counts[category] = category_counts.get(category, 0) + 1
+            
+            # Get important emails
+            important_emails = [e for e in emails if e.category == "Important"]
+            
+            # Get all action items
+            total_action_items = sum(len(email.action_items) for email in emails)
+            
+            # Build summary
+            response_text = f"📧 Inbox Summary\n\n"
+            response_text += f"Total Emails: {len(emails)}\n\n"
+            
+            # Category breakdown
+            response_text += "By Category:\n"
+            for category in ["Important", "To-Do", "Newsletter", "Spam", "Uncategorized"]:
+                count = category_counts.get(category, 0)
+                if count > 0:
+                    emoji = {"Important": "🔴", "To-Do": "📋", "Newsletter": "📰", "Spam": "🗑️", "Uncategorized": "❓"}.get(category, "")
+                    response_text += f"  {emoji} {category}: {count}\n"
+            
+            response_text += f"\nAction Items: {total_action_items} tasks pending\n"
+            
+            # Highlight important emails
+            if important_emails:
+                response_text += f"\n🔴 Important Emails ({len(important_emails)}):\n"
+                for i, email in enumerate(important_emails[:5], 1):  # Show top 5
+                    response_text += f"{i}. {email.subject}\n"
+                    response_text += f"   From: {email.sender}\n"
+                if len(important_emails) > 5:
+                    response_text += f"   ... and {len(important_emails) - 5} more\n"
+            else:
+                response_text += "\n✅ No urgent emails requiring immediate attention.\n"
+            
+            return ChatResponse(
+                response=response_text,
+                metadata={
+                    "total_emails": len(emails),
+                    "category_counts": category_counts,
+                    "important_count": len(important_emails),
+                    "action_items_count": total_action_items
+                }
+            )
+        
         # "What tasks do I need to do?" - return all action items
         if "what tasks" in message_lower or "tasks do i need" in message_lower:
             all_action_items = []
