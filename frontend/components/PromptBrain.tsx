@@ -131,7 +131,7 @@ export default function PromptBrain({
             onChange={(e) => setCategorizationPrompt(e.target.value)}
             disabled={isLoading || isSaving}
             rows={8}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed text-sm font-mono"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed text-sm font-mono text-gray-900"
             placeholder="Enter categorization prompt..."
           />
         </div>
@@ -153,7 +153,7 @@ export default function PromptBrain({
             onChange={(e) => setActionItemPrompt(e.target.value)}
             disabled={isLoading || isSaving}
             rows={8}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed text-sm font-mono"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed text-sm font-mono text-gray-900"
             placeholder="Enter action item extraction prompt..."
           />
         </div>
@@ -175,7 +175,7 @@ export default function PromptBrain({
             onChange={(e) => setAutoReplyPrompt(e.target.value)}
             disabled={isLoading || isSaving}
             rows={8}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed text-sm font-mono"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed text-sm font-mono text-gray-900"
             placeholder="Enter auto-reply draft prompt..."
           />
         </div>
