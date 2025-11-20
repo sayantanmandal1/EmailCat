@@ -18,7 +18,7 @@ interface UseApiWithRetryOptions {
   maxRetries?: number;
   showErrorToast?: boolean;
   showRetryToast?: boolean;
-  onSuccess?: (data: any) => void;
+  onSuccess?: (data: T) => void;
   onError?: (error: unknown) => void;
 }
 

@@ -10,6 +10,10 @@ import DraftEditor from './DraftEditor';
 import type { Draft, UpdateDraftRequest } from '@/types';
 import { apiClient } from '@/lib/api/client';
 
+// Pre-compute timestamps outside component to avoid impure function calls during render
+const ONE_HOUR_AGO = new Date(Date.now() - 3600000).toISOString();
+const THIRTY_MINS_AGO = new Date(Date.now() - 1800000).toISOString();
+
 /**
  * Example: Basic DraftEditor usage
  */
@@ -23,8 +27,8 @@ export function BasicDraftEditorExample() {
       'Schedule a follow-up meeting to discuss Phase 2 timeline',
       'Review resource allocation for the project',
     ],
-    created_at: new Date(Date.now() - 3600000).toISOString(), // 1 hour ago
-    updated_at: new Date(Date.now() - 1800000).toISOString(), // 30 minutes ago
+    created_at: ONE_HOUR_AGO,
+    updated_at: THIRTY_MINS_AGO,
   });
 
   const handleSave = async (updateRequest: UpdateDraftRequest) => {

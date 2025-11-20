@@ -10,15 +10,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api/client';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { useToast } from '@/lib/toast';
-import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
 import PromptBrain from '@/components/PromptBrain';
 import type { UpdatePromptRequest } from '@/types';
 
 export default function PromptPage() {
   const queryClient = useQueryClient();
   const router = useRouter();
-  const { showSuccess, showError } = useToast();
 
   // Fetch prompts
   const {

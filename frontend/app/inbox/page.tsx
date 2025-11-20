@@ -27,8 +27,9 @@ export default function InboxPage() {
     try {
       const emailList = await apiClient.emails.getAllEmails();
       setEmails(emailList);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load emails');
+    } catch (err) {
+      const error = err as Error;
+      setError(error.message || 'Failed to load emails');
       console.error('Error loading emails:', err);
     } finally {
       setIsLoading(false);
@@ -41,8 +42,9 @@ export default function InboxPage() {
     try {
       const response = await apiClient.emails.loadInbox();
       setEmails(response.emails);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load inbox');
+    } catch (err) {
+      const error = err as Error;
+      setError(error.message || 'Failed to load inbox');
       console.error('Error loading inbox:', err);
     } finally {
       setIsLoading(false);

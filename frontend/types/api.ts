@@ -144,7 +144,7 @@ export type HTTPMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 export interface RequestOptions {
   method: HTTPMethod;
   headers?: Record<string, string>;
-  body?: any;
+  body?: unknown;
   params?: Record<string, string>;
 }
 
@@ -153,12 +153,12 @@ export interface RequestOptions {
  */
 export class APIClientError extends Error {
   public status?: number;
-  public response?: any;
+  public response?: unknown;
 
   constructor(
     message: string,
     status?: number,
-    response?: any
+    response?: unknown
   ) {
     super(message);
     this.name = 'APIClientError';

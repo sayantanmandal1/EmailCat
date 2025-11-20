@@ -22,3 +22,6 @@ pytest==8.3.4
 pytest-asyncio==0.24.0
 hypothesis==6.122.3
 httpx==0.28.1
+
+# Retry logic
+tenacity==9.0.0

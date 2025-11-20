@@ -135,7 +135,7 @@ export interface UpdateDraftRequest {
 export interface ChatRequest {
   message: string;
   email_id?: string | null;
-  context?: Record<string, any> | null;
+  context?: Record<string, unknown> | null;
 }
 
 /**
@@ -189,7 +189,7 @@ export interface DeleteDraftResponse {
  */
 export interface ChatResponse {
   response: string;
-  metadata?: Record<string, any> | null;
+  metadata?: Record<string, unknown> | null;
 }
 
 /**

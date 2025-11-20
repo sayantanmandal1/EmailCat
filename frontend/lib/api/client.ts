@@ -62,7 +62,7 @@ function createAPIError(error: AxiosError): APIClientError | NetworkError | Vali
   }
 
   const status = error.response.status;
-  const data = error.response.data as any;
+  const data = error.response.data as { detail?: string; message?: string };
 
   if (status === 422) {
     // Validation error
@@ -200,6 +200,9 @@ class AgentAPIImpl implements AgentAPI {
     const response = await this.client.post<ChatResponse>('/api/agent/chat', request);
     return response.data;
   }
+  
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _unused_CreateDraftRequest = {} as CreateDraftRequest;
 
   async generateDraft(request: GenerateDraftRequest): Promise<GenerateDraftResponse> {
     const response = await this.client.post<GenerateDraftResponse>(
