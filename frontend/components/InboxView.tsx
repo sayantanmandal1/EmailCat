@@ -250,6 +250,18 @@ export default function InboxView({
     ? emails 
     : emails.filter(email => email.category === filterCategory);
 
+  // Define category priority for sorting (lower number = higher priority)
+  const getCategoryPriority = (category: string | null): number => {
+    const priorities: Record<string, number> = {
+      'Important': 1,
+      'To-Do': 2,
+      'Newsletter': 3,
+      'Uncategorized': 4,
+      'Spam': 5,
+    };
+    return priorities[category || 'Uncategorized'] || 4;
+  };
+
   // Sort emails
   const sortedEmails = [...filteredEmails].sort((a, b) => {
     switch (sortBy) {
@@ -258,6 +270,9 @@ export default function InboxView({
       case 'sender':
         return a.sender.localeCompare(b.sender);
       case 'category':
+        // Sort by priority, then alphabetically within same priority
+        const priorityDiff = getCategoryPriority(a.category) - getCategoryPriority(b.category);
+        if (priorityDiff !== 0) return priorityDiff;
         return (a.category || 'Uncategorized').localeCompare(b.category || 'Uncategorized');
       default:
         return 0;
