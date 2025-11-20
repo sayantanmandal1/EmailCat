@@ -14,7 +14,7 @@ import { useState, useCallback } from 'react';
 import { useToast } from '@/lib/toast';
 import { retryWithBackoff, getUserFriendlyErrorMessage, isRetryableError } from '@/lib/error-handler';
 
-interface UseApiWithRetryOptions {
+interface UseApiWithRetryOptions<T> {
   maxRetries?: number;
   showErrorToast?: boolean;
   showRetryToast?: boolean;
@@ -24,7 +24,7 @@ interface UseApiWithRetryOptions {
 
 export function useApiWithRetry<T>(
   apiFunction: () => Promise<T>,
-  options: UseApiWithRetryOptions = {}
+  options: UseApiWithRetryOptions<T> = {}
 ) {
   const {
     maxRetries = 3,

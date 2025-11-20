@@ -62,7 +62,7 @@ function createAPIError(error: AxiosError): APIClientError | NetworkError | Vali
   }
 
   const status = error.response.status;
-  const data = error.response.data as { detail?: string; message?: string };
+  const data = error.response.data as { detail?: string; message?: string; errors?: Record<string, string[]> };
 
   if (status === 422) {
     // Validation error
