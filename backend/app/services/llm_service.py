@@ -39,9 +39,16 @@ class LLMService:
     """Service for handling all LLM API interactions."""
     
     def __init__(self):
-        """Initialize LLM service with OpenAI client."""
-        self.client = OpenAI(api_key=settings.openai_api_key)
-        self.model = "gpt-3.5-turbo"  # Default model
+        """Initialize LLM service with OpenAI client configured for OpenRouter."""
+        self.client = OpenAI(
+            api_key=settings.openai_api_key,
+            base_url=settings.openai_base_url,
+            default_headers={
+                "HTTP-Referer": "http://localhost:3000",
+                "X-Title": "Email Productivity Agent"
+            }
+        )
+        self.model = "openai/gpt-3.5-turbo"  # OpenRouter model format
     
     @retry(
         stop=stop_after_attempt(3),

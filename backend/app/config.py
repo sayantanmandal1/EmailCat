@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     
     # API Configuration
     openai_api_key: str
+    openai_base_url: str = "https://openrouter.ai/api/v1"
     
     # Database Configuration
     database_url: str = "sqlite:///./email_agent.db"
