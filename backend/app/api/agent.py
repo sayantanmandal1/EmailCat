@@ -30,6 +30,8 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
     Provides an interactive chat interface where users can ask questions
     about their emails, get summaries, find specific emails, etc.
     
+    Auto-processes unprocessed emails on first request.
+    
     Args:
         request: ChatRequest with message and optional context.
         
@@ -40,6 +42,44 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         llm_service = LLMService()
         email_service = EmailService(db)
         prompt_service = PromptService(db)
+        
+        # Auto-process unprocessed emails (only once, on first request)
+        emails = email_service.get_all_emails()
+        unprocessed_emails = [email for email in emails if not email.category]
+        
+        if unprocessed_emails:
+            logger.info(f"Auto-processing {len(unprocessed_emails)} unprocessed emails")
+            prompts = prompt_service.get_prompts()
+            
+            if prompts:
+                for email in unprocessed_emails:
+                    try:
+                        email_content = f"From: {email.sender}\nSubject: {email.subject}\n\n{email.body}"
+                        
+                        # Categorize email
+                        category = llm_service.categorize_email(
+                            email_content,
+                            prompts.categorization_prompt
+                        )
+                        
+                        # Extract action items
+                        action_items_data = llm_service.extract_action_items(
+                            email_content,
+                            prompts.action_item_prompt
+                        )
+                        
+                        # Update email
+                        email_service.process_email(
+                            email_id=email.id,
+                            category=category,
+                            action_items=action_items_data
+                        )
+                    except LLMError as e:
+                        logger.error(f"Failed to process email {email.id}: {e}")
+                        # Continue processing other emails
+                
+                # Refresh emails list after processing
+                emails = email_service.get_all_emails()
         
         # Build context
         context: Dict[str, Any] = request.context or {}
@@ -62,7 +102,6 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         
         # "What tasks do I need to do?" - return all action items
         if "what tasks" in message_lower or "tasks do i need" in message_lower:
-            emails = email_service.get_all_emails()
             all_action_items = []
             for email in emails:
                 for item in email.action_items:
@@ -90,7 +129,6 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         
         # "Show me all urgent emails" - filter by Important category
         if "urgent" in message_lower or "important" in message_lower:
-            emails = email_service.get_all_emails()
             important_emails = [
                 email for email in emails 
                 if email.category and email.category.lower() == "important"

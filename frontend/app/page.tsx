@@ -184,6 +184,8 @@ export default function Home() {
     processAllEmailsMutation.mutate();
   }, [emails, processAllEmailsMutation, showError]);
 
+
+
   return (
     <ErrorBoundary>
       <div className="h-screen flex flex-col bg-gray-50">
