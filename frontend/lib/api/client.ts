@@ -44,7 +44,7 @@ import type {
  */
 const DEFAULT_CONFIG: APIClientConfig = {
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
-  timeout: 30000, // 30 seconds
+  timeout: 0, // No timeout - for free tier cold starts
   headers: {
     'Content-Type': 'application/json',
   },
