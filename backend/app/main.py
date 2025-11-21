@@ -38,7 +38,9 @@ app.include_router(drafts.router)
 @app.on_event("startup")
 async def startup_event():
     """Initialize database on startup."""
-    init_db()
+    # Only initialize DB if not in serverless environment
+    if os.getenv("VERCEL") != "1":
+        init_db()
 
 
 @app.get("/")
